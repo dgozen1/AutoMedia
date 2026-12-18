@@ -1,3 +1,19 @@
+name: AutoMedia Yolcu APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Projeyi bul veya ZIP'i aç
+        id: source
         shell: bash
         run: |
           if [ -f AutoMedia_V0.4.0_GitHub.zip ]; then
@@ -32,18 +48,3 @@
       - name: Birim testleri ve APK derleme
         working-directory: ${{ steps.source.outputs.root }}
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
-
-      - name: APK çıktısı
-        env:
-          PROJECT_DIR: ${{ steps.source.outputs.root }}
-        run: |
-          mkdir -p dist
-          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" dist/AutoMedia_V0.4.0_test.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AutoMedia_V0.4.0_test
-          path: dist/AutoMedia_V0.4.0_test.apk
-          if-no-files-found: error
-          retention-days: 30
