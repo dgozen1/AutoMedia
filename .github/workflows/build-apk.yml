@@ -11,40 +11,25 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
-      - name: Projeyi bul veya ZIP'i aç
-        id: source
-        shell: bash
-        run: |
-          if [ -f AutoMedia_V0.4.0_GitHub.zip ]; then
-            unzip -oq AutoMedia_V0.4.0_GitHub.zip
-            ROOT=AutoMedia_V0.4.0
-          elif [ -f AutoMedia_V0.4.0/settings.gradle.kts ]; then
-            ROOT=AutoMedia_V0.4.0
-          elif [ -f settings.gradle.kts ]; then
-            ROOT=.
-          else
-            echo "AutoMedia V0.4.0 source ZIP or extracted project not found."
-            exit 1
-          fi
-          test -f "$ROOT/app/build.gradle.kts"
-          grep -Fq 'applicationId = "tr.automedia.passenger"' "$ROOT/app/build.gradle.kts"
-          grep -Fq 'versionName = "0.4.0"' "$ROOT/app/build.gradle.kts"
-          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
-
+      - run: unzip -oq AutoMedia_V0.4.0_GitHub.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Birim testleri ve APK derleme
-        working-directory: ${{ steps.source.outputs.root }}
+      - name: APK derle
+        working-directory: AutoMedia_V0.4.0
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: APK dosyasini dogrula
+        run: test -s AutoMedia_V0.4.0/app/build/outputs/apk/debug/app-debug.apk
+      - name: APK indirilebilir dosya olarak yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMedia_V0.4.0_APK
+          path: AutoMedia_V0.4.0/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
