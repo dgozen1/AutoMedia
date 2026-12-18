@@ -16,28 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Find Gradle project
-        id: project
-        shell: bash
-        run: |
-          PROJECT=""
-          while IFS= read -r -d '' FILE; do
-            DIR="$(dirname "$FILE")"
-            if [ -f "$DIR/app/build.gradle.kts" ]; then
-              if grep -q "tr.automedia.companion" "$DIR/app/build.gradle.kts"; then
-                PROJECT="$DIR"
-                break
-              fi
-            fi
-          done < <(find . -name "settings.gradle.kts" -type f -print0)
-
-          if [ -z "$PROJECT" ]; then
-            echo "Gradle project not found."
-            exit 1
-          fi
-
-          echo "Project directory: $PROJECT"
-          echo "directory=$PROJECT" >> "$GITHUB_OUTPUT"
+      - name: Extract project
+        run: unzip -o AutoMedia_Companion_V0.3.0_GitHub.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -53,10 +33,11 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        working-directory: ${{ steps.project.outputs.directory }}
+        working-directory: AutoMedia_Companion_V0.3.0
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: AutoMedia_Companion_V0.3.0_test
-          path: ${{ steps.project.outputs.directory }}/app/build/outputs/apk/debug/app-debug.apk
+          path: AutoMedia_Companion_V0.3.0/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
